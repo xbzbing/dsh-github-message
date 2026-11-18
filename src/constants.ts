@@ -15,9 +15,9 @@ export const PROTOCOL = 'my-superagent/v1';
 export const KIND_REVIEW = 'code-review.requested';
 export const KIND_ISSUE = 'github.issue.opened';
 export const KIND_MENTION = 'github.mention';
-/** 自己提的 PR（ADR-0087）：由核心按 review.selfPr 决定要不要评审。 */
+/** 自己提的 PR（ADR-0087）：是否处理由超级助理决定，这里只上报事实。 */
 export const KIND_SELF = 'github.pr.opened';
-/** 自有仓库里别人开的 PR（ADR-0007）：独立 kind，由核心的 review.repoPr 把关。 */
+/** 自有仓库里别人开的 PR（ADR-0007）：独立 kind，是否处理由超级助理决定。 */
 export const KIND_REPO = 'github.pr.repo';
 export const KINDS = [KIND_REVIEW, KIND_ISSUE, KIND_MENTION, KIND_SELF, KIND_REPO] as const;
 

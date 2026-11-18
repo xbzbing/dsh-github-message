@@ -486,7 +486,7 @@ export class GithubMessageRuntime {
 
   /**
    * 记一条本地提示。同一事实只提示一次（notified 独立于 seen），
-   * 接入核心后仍会重新上报，由核心决定要不要通知。
+   * 接入核心后仍会重新上报，由超级助理决定要不要通知。
    */
   private pushNotice(draft: SignalDraft): void {
     const now = this.now();

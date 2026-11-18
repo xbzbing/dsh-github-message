@@ -259,7 +259,7 @@ async function runReview(deps: PollDeps, now: number, summary: PollSummary, seen
 }
 
 // 自己提的 PR（ADR-0087）：与「待我评审」用同一条取数管线，只是换检索语句与 kind。
-// 要不要打扰主人由核心的开关决定，这里只负责把事实报上去。
+// 要不要打扰主人由超级助理决定，这里只负责把事实报上去。
 async function runSelfPulls(deps: PollDeps, now: number, summary: PollSummary, seen: Set<string>, flags: { sourceDisabled: boolean }): Promise<void> {
   if (deps.isActive !== undefined && !deps.isActive()) return;
   const sinceMs = deps.config.windowMs > 0 ? now - deps.config.windowMs : 0;

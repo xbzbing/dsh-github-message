@@ -81,7 +81,7 @@ export interface PullDetail {
 }
 
 export const REVIEW_QUERY = 'is:pr is:open review-requested:@me';
-// 自己提的 PR（ADR-0087）：不判断要不要打扰主人，那是核心的开关；这里只负责把事实报上去。
+// 自己提的 PR（ADR-0087）：不判断要不要打扰主人，那是超级助理的事；这里只负责把事实报上去。
 export const SELF_QUERY = 'is:pr is:open author:@me';
 
 function emptyResult<T>(): StreamResult<T> {
