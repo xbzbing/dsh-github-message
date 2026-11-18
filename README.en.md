@@ -67,10 +67,12 @@ Client-only updates take effect after a page refresh; versions with host changes
 | kind | subject | sourceEventId | Trigger |
 | --- | --- | --- | --- |
 | `code-review.requested` | `github:<owner>/<repo>/pull/<n>` | `review:<repo>#<n>:<headSha>` | A PR requests my (or my team's) review |
-| `github.pr.opened` | `github:<owner>/<repo>/pull/<n>` | `self:<repo>#<n>:<headSha>` | A PR I opened (core gates it with `review.selfPr`) |
-| `github.pr.repo` | `github:<owner>/<repo>/pull/<n>` | `repo:<repo>#<n>:<headSha>` | A PR by someone else in my repository (`prScope=owned`; core gates it with `review.repoPr`) |
+| `github.pr.opened` | `github:<owner>/<repo>/pull/<n>` | `self:<repo>#<n>:<headSha>` | A PR I opened (whether to act on it is up to the super agent) |
+| `github.pr.repo` | `github:<owner>/<repo>/pull/<n>` | `repo:<repo>#<n>:<headSha>` | A PR by someone else in my repository (`prScope=owned`; whether to act on it is up to the super agent) |
 | `github.issue.opened` | `github:<owner>/<repo>/issues/<n>` | `issue:<repo>#<n>` | A watched, owned or organization repository gets a new issue |
 | `github.mention` | `github:<owner>/<repo>/issues/<n>` | `mention:<repo>#<n>:<commentId\|body>` | Someone mentions me or my team |
+
+Signals only describe GitHub facts: whether to verify at the source, review, or notify the owner is entirely up to the super agent; this plugin does not track or care about downstream handling.
 
 - `repo` is lower-cased in event keys; display keeps the casing GitHub returns.
 - All external text has control characters removed, whitespace collapsed and fields truncated; links must be

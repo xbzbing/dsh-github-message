@@ -57,10 +57,12 @@ profile 没开 HMR 的话还要重启 dsh。
 | kind | subject | sourceEventId | 触发 |
 | --- | --- | --- | --- |
 | `code-review.requested` | `github:<owner>/<repo>/pull/<n>` | `review:<repo>#<n>:<headSha>` | PR 请求我（或团队）评审 |
-| `github.pr.opened` | `github:<owner>/<repo>/pull/<n>` | `self:<repo>#<n>:<headSha>` | 我自己提的 PR（核心按 `review.selfPr` 决定是否评审） |
-| `github.pr.repo` | `github:<owner>/<repo>/pull/<n>` | `repo:<repo>#<n>:<headSha>` | 我名下仓库里别人开的 PR（`prScope=owned`；核心按 `review.repoPr` 决定是否评审） |
+| `github.pr.opened` | `github:<owner>/<repo>/pull/<n>` | `self:<repo>#<n>:<headSha>` | 我自己提的 PR（是否处理由超级助理决定） |
+| `github.pr.repo` | `github:<owner>/<repo>/pull/<n>` | `repo:<repo>#<n>:<headSha>` | 我名下仓库里别人开的 PR（`prScope=owned`；是否处理由超级助理决定） |
 | `github.issue.opened` | `github:<owner>/<repo>/issues/<n>` | `issue:<repo>#<n>` | 仓库列表、自有仓库或组织仓库有新 Issue |
 | `github.mention` | `github:<owner>/<repo>/issues/<n>` | `mention:<repo>#<n>:<commentId\|body>` | Issue/PR/评论里 @ 我或团队 |
+
+信号只描述 GitHub 事实：要不要回源确认、要不要评审、要不要打扰主人，全部由超级助理决定；本插件不跟踪也不关心后续处理。
 
 - `repo` 在事件键中小写归一化，展示保留 GitHub 返回的大小写。
 - 所有外部文本先去控制字符、压成单行并按字段截断；链接只接受 `https://github.com/...`。
