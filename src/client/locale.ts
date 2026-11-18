@@ -72,12 +72,12 @@ export const EN: Record<string, string> = {
   '开启后还会查询当前账号名下的仓库，以及下面列出的组织；上面的仓库列表始终保留。':
     'When enabled, also queries repositories owned by the current account plus the organizations listed below; the repository list above is always kept.',
   '自动覆盖我名下仓库的新 PR': 'Automatically cover new PRs in repositories I own',
-  '开启后会查询当前账号、组织与上面列出的仓库里别人开的 PR；需要核心同时打开「仓库自有 PR 评审」（review.repoPr），否则核心会忽略。':
-    'When enabled, also queries open PRs by others in the current account, the listed organizations and repositories. The core must also enable "Repo PR review" (review.repoPr), otherwise it ignores them.',
+  '开启后会查询当前账号、组织与上面列出的仓库里别人开的 PR；是否评审由超级助理按仓库归属与它自己的评审范围设置决定。':
+    'When enabled, also queries open PRs by others in the current account, the listed organizations and repositories. Whether they are reviewed is up to the super agent and its own review-scope settings.',
   '仓库列表': 'Repositories',
   '组织列表': 'Organizations',
-  '每行一个组织名，最多 {max} 个；Issue 与 PR 的 owned 范围共用这份列表，核心回源时只提醒你有写权限的仓库。':
-    'One organization per line, up to {max}; the owned scopes for issues and PRs share this list. The core only notifies for repositories you can write to.',
+  '每行一个组织名，最多 {max} 个；Issue 与 PR 的 owned 范围共用这份列表。上报后由超级助理判断，它只会处理你有写权限的仓库。':
+    'One organization per line, up to {max}; the owned scopes for issues and PRs share this list. After reporting, the super agent decides and only acts on repositories you can write to.',
   '保存配置': 'Save settings',
   '已保存轮询配置': 'Polling settings saved',
   '失败退避': 'Backoff',

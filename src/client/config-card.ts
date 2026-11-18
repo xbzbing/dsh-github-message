@@ -69,7 +69,7 @@ export function configCard(props: ConfigCardProps): unknown {
               h('div', { className: 'icm-switch-copy' },
                 h('span', { className: 'icm-switch-title' }, t('自动覆盖我名下仓库的新 PR')),
                 h('p', { className: 'icm-hint' },
-                  t('开启后会查询当前账号、组织与上面列出的仓库里别人开的 PR；需要核心同时打开「仓库自有 PR 评审」（review.repoPr），否则核心会忽略。'))),
+                  t('开启后会查询当前账号、组织与上面列出的仓库里别人开的 PR；是否评审由超级助理按仓库归属与它自己的评审范围设置决定。'))),
               h(Switch, {
                 checked: props.prScope === 'owned',
                 label: t('自动覆盖我名下仓库的新 PR'),
