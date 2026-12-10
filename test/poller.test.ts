@@ -2,13 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { GhError } from '../src/gh.ts';
-import {
-  describeSummary,
-  pollOnce,
-  type EmitResultLike,
-  type PollConfig,
-  type SourceHandleLike,
-} from '../src/poller.ts';
+import { describeSummary, pollOnce } from '../src/poller.ts';
 import { OWNED_PULL_QUERY } from '../src/pull-scope.ts';
 import { REVIEW_QUERY } from '../src/search.ts';
 import type { SignalDraft } from '../src/signals.ts';
@@ -21,26 +15,7 @@ import {
   prSearchItem,
   searchPage,
 } from './fixtures/fake-gh.ts';
-
-const NOW = Date.parse('2026-11-07T12:00:00Z');
-const DAY = 24 * 60 * 60_000;
-
-const CONFIG: PollConfig = {
-  windowMs: 7 * DAY,
-  repos: ['xbzbing/dsh-my-superagent'],
-  issueScope: 'repos',
-  prScope: 'review',
-  orgs: [],
-  maxRepos: 10,
-  maxOrgs: 10,
-  maxResults: 100,
-  maxPages: 3,
-  includeDrafts: true,
-  mentionMode: 'notifications',
-  timeoutMs: 1_000,
-  login: 'alice',
-  dryRun: false,
-};
+import { collector, CONFIG, depsOf, NOW } from './fixtures/poll-deps.ts';
 
 function notification(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -98,25 +73,6 @@ function happyHandler(options: HandlerOptions = {}) {
     if (request.endpoint.includes('/pulls/42')) return jsonResponse(options.reviewDetail ?? prDetail());
     if (request.endpoint.endsWith('/comments/99')) return jsonResponse(options.commentItem ?? comment());
     throw new Error(`unexpected endpoint ${request.endpoint}`);
-  };
-}
-
-function collector(drafts: SignalDraft[], result?: (draft: SignalDraft) => EmitResultLike): SourceHandleLike {
-  return {
-    async emit(draft) {
-      drafts.push(draft);
-      return result?.(draft) ?? { accepted: true, id: `id-${drafts.length}`, duplicate: false };
-    },
-  };
-}
-
-function depsOf(gh: FakeGh, drafts: SignalDraft[], seen = new MemorySeen(), config: Partial<PollConfig> = {}) {
-  return {
-    client: gh,
-    handle: collector(drafts),
-    config: { ...CONFIG, ...config },
-    seen,
-    now: () => NOW,
   };
 }
 

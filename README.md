@@ -56,15 +56,19 @@ profile 没开 HMR 的话还要重启 dsh。
 
 | kind | subject | sourceEventId | 触发 |
 | --- | --- | --- | --- |
-| `code-review.requested` | `github:<owner>/<repo>/pull/<n>` | `review:<repo>#<n>:<headSha>` | PR 请求我（或团队）评审 |
-| `github.pr.opened` | `github:<owner>/<repo>/pull/<n>` | `self:<repo>#<n>:<headSha>` | 我自己提的 PR（是否处理由超级助理决定） |
-| `github.pr.repo` | `github:<owner>/<repo>/pull/<n>` | `repo:<repo>#<n>:<headSha>` | 我名下仓库里别人开的 PR（`prScope=owned`；是否处理由超级助理决定） |
+| `code-review.requested` | `github:<owner>/<repo>/pull/<n>` | `review:<repo>#<n>:<headSha>[:draft]` | PR 请求我（或团队）评审 |
+| `github.pr.opened` | `github:<owner>/<repo>/pull/<n>` | `self:<repo>#<n>:<headSha>[:draft]` | 我自己提的 PR（是否处理由超级助理决定） |
+| `github.pr.repo` | `github:<owner>/<repo>/pull/<n>` | `repo:<repo>#<n>:<headSha>[:draft]` | 我名下仓库里别人开的 PR（`prScope=owned`；是否处理由超级助理决定） |
 | `github.issue.opened` | `github:<owner>/<repo>/issues/<n>` | `issue:<repo>#<n>` | 仓库列表、自有仓库或组织仓库有新 Issue |
 | `github.mention` | `github:<owner>/<repo>/issues/<n>` | `mention:<repo>#<n>:<commentId\|body>` | Issue/PR/评论里 @ 我或团队 |
 
 信号只描述 GitHub 事实：要不要回源确认、要不要评审、要不要打扰主人，全部由超级助理决定；本插件不跟踪也不关心后续处理。
 
 - `repo` 在事件键中小写归一化，展示保留 GitHub 返回的大小写。
+- 同一提交的草稿与转正式是两条事实：草稿时事件键追加 `:draft`，转正式后换回不带标记的键，
+  所以「点了 Ready for review 但没推新提交」也会再报一次。
+- 升级到区分草稿的版本时，`seen.json` 与本地提示台账里的旧版 PR 去重记录会作废一次
+  （旧版不区分草稿与正式）；Issue 与 @ 提醒的记录不受影响。未接入超级助理时，存量 PR 会重弹一轮提示。
 - 所有外部文本先去控制字符、压成单行并按字段截断；链接只接受 `https://github.com/...`。
 - `payload` 只放展示/路由需要的字段，不放 raw API 响应、diff、邮箱、token。
 - 插件以 `trust: 'external'` 注册，核心回源确认后才采纳。
@@ -102,7 +106,7 @@ profile 没开 HMR 的话还要重启 dsh。
 | 键 | 默认值 | 说明 |
 | --- | --- | --- |
 | `intervalMs` | `300000`（5 分钟） | 轮询间隔；最小 60 秒，最大 24 小时。实际间隔取本值与 GitHub `X-Poll-Interval` 的较大者 |
-| `windowMs` | `604800000`（7 天） | review/issue/mention 首轮与过滤窗口；`0` 表示不过滤 |
+| `windowMs` | `604800000`（7 天） | review/issue/mention 首轮与过滤窗口；`0` 表示不过滤。草稿转正式那一格例外（见信号契约） |
 | `repos` | `[]` | 维护中的仓库列表，`owner/repo`；`issueScope=repos` 时 issue 流至少需要一个 |
 | `issueScope` | `repos` | `repos` 只查仓库列表；`owned` 额外查 `user:@me` 与 `orgs`，仓库列表仍保留 |
 | `prScope` | `review` | `review` 只查待我评审；`owned` 额外查 `user:@me`、`orgs` 与仓库列表里别人开的 PR |
@@ -111,7 +115,7 @@ profile 没开 HMR 的话还要重启 dsh。
 | `maxOrgs` | `10` | 单轮最多查多少个组织（1–10） |
 | `maxResults` | `100` | 单流单轮最多处理多少条（1–100） |
 | `maxPages` | `3` | 每个搜索最多翻几页（1–10） |
-| `includeDrafts` | `true` | 是否提醒 draft PR |
+| `includeDrafts` | `true` | 是否上报草稿 PR（要不要提醒由超级助理决定） |
 | `mentionMode` | `notifications` | `notifications` / `search` / `off` |
 | `timeoutMs` | `20000` | 单次 `gh` 调用超时 |
 | `cliPath` | `gh` | 可用 `DSH_GITHUB_CLI` 覆盖 |

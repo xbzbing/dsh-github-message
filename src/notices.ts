@@ -42,11 +42,13 @@ function count(value: unknown): number | undefined {
 /** 把信号草稿收敛成一条提示；标题只取已清洗过的 payload 字段。 */
 export function noticeOf(draft: SignalDraft, seq: number): NoticeItem {
   const payload = draft.payload ?? {};
+  const title = text(payload.title) ?? draft.summary;
   const item: NoticeItem = {
     seq,
     id: draft.sourceEventId,
     kind: draft.kind,
-    title: text(payload.title) ?? draft.summary,
+    // 同一 PR 的草稿与转正式各弹一次、标题一字不差；草稿这条标出来，免得看着像重复提醒。
+    title: payload.draft === true ? `[草稿] ${title}` : title,
     at: draft.occurredAt,
   };
   const repo = text(payload.repo);

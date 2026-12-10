@@ -14,6 +14,13 @@ export interface SeenLogger {
   warn?(...args: unknown[]): void;
 }
 
+/**
+ * 状态文件版本。2 起 PR 事件键区分草稿与正式：v1 写下的 PR 键只认「同一提交报过」，
+ * 会把转正式那一格挡在本地，升级时整段退役（其余键照旧保留）。
+ */
+const STATE_VERSION = 2;
+const LEGACY_PULL_KEY = /^(?:review|self|repo):/;
+
 export class MemorySeen implements SeenLike {
   private readonly entries = new Set<string>();
 
@@ -70,9 +77,18 @@ export class SeenStore implements SeenLike {
       const parsed = JSON.parse(text) as { version?: unknown; entries?: unknown };
       if (parsed === null || typeof parsed !== 'object'
         || parsed.entries === null || typeof parsed.entries !== 'object' || Array.isArray(parsed.entries)) return;
+      // 只退役更老的版本：将来出现 v3 时，这份 v2 代码不该把它的 PR 键也扔掉。
+      const legacy = typeof parsed.version !== 'number' || parsed.version < STATE_VERSION;
       const cutoff = now - this.ttlMs;
       for (const [id, value] of Object.entries(parsed.entries as Record<string, unknown>)) {
-        if (typeof value === 'number' && Number.isFinite(value) && value >= cutoff) this.entries.set(id, value);
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < cutoff) continue;
+        if (legacy && LEGACY_PULL_KEY.test(id)) {
+          // 旧键不区分草稿与正式：留着会让转正式永远上不了报；下一轮按新键重报一次，
+          // 核心按同一补丁集判重吸收已经通知过的那部分。
+          this.dirty = true;
+          continue;
+        }
+        this.entries.set(id, value);
       }
       this.trim();
     } catch (error) {
@@ -120,7 +136,7 @@ export class SeenStore implements SeenLike {
     try {
       mkdirSync(dirname(this.file), { recursive: true, mode: 0o700 });
       const temporary = `${this.file}.tmp`;
-      const body = JSON.stringify({ version: 1, entries: Object.fromEntries(this.entries) });
+      const body = JSON.stringify({ version: STATE_VERSION, entries: Object.fromEntries(this.entries) });
       writeFileSync(temporary, body, { encoding: 'utf8', mode: 0o600 });
       renameSync(temporary, this.file);
       this.dirty = false;

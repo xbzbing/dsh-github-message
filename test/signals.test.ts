@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { issueDraft, mentionDraft, repoPullDraft, reviewDraft, selfPullDraft } from '../src/signals.ts';
+import { issueDraft, mentionDraft, pullEventKeys, repoPullDraft, reviewDraft, selfPullDraft } from '../src/signals.ts';
 
 const SHA = 'a'.repeat(40);
 
@@ -46,6 +46,49 @@ test('自有仓库 PR 用独立 kind，与自提 PR 的事件键前缀也不同'
   assert.equal(repo.payload?.via, 'repo-owned');
   assert.equal(self.payload?.via, 'self');
   assert.equal(repo.subject, 'github:alice/project/pull/8');
+});
+
+test('草稿与「可以评审了」是同一提交的两条事实：事件键带草稿标记', () => {
+  const candidate = {
+    repo: 'alice/project',
+    number: 8,
+    title: '还在改',
+    author: 'bob',
+    headSha: SHA,
+    baseRef: 'main',
+    draft: true,
+    updatedAt: Date.parse('2026-11-08T08:00:00Z'),
+    url: 'https://github.com/alice/project/pull/8',
+  };
+  const ready = { ...candidate, draft: false };
+
+  assert.equal(reviewDraft(candidate).sourceEventId, `review:alice/project#8:${SHA}:draft`);
+  assert.equal(reviewDraft(ready).sourceEventId, `review:alice/project#8:${SHA}`);
+  assert.equal(selfPullDraft(candidate).sourceEventId, `self:alice/project#8:${SHA}:draft`);
+  assert.equal(repoPullDraft(candidate).sourceEventId, `repo:alice/project#8:${SHA}:draft`);
+  // payload 里的草稿状态按事实如实带：核心据此判断「还没准备好」，转正式后才会提醒。
+  assert.equal(reviewDraft(candidate).payload?.draft, true);
+  assert.equal(reviewDraft(ready).payload?.draft, false);
+});
+
+test('仓库名顶到上限时草稿标记也不会被截断吃掉', () => {
+  // 仓库段 200 字符 + 7 位编号：不截断的话键长 262，`slice(0, 256)` 会把 `:draft` 整段吃掉，
+  // 草稿键与正式键变成同一个字符串——这一格才真正守住「仓库段单独预算」。
+  const candidate = {
+    repo: `${'a'.repeat(39)}/${'b'.repeat(160)}`,
+    number: 1_234_567,
+    title: '长仓库名',
+    headSha: SHA,
+    baseRef: 'main',
+    draft: true,
+    updatedAt: Date.parse('2026-11-08T08:00:00Z'),
+    url: 'https://github.com/alice/project/pull/8',
+  };
+  const keys = pullEventKeys('review', candidate);
+  assert.ok(keys.draft.length <= 256, `事件键 ${keys.draft.length} 超过 256`);
+  assert.ok(keys.ready.length <= 256);
+  assert.ok(keys.draft.endsWith(':draft'));
+  assert.notEqual(keys.draft, keys.ready);
 });
 
 test('issue 信号：标签清洗与非法链接不输出', () => {

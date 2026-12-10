@@ -61,13 +61,18 @@ src/poller.ts  三路独立编排、过滤、去重、统计
 
 | kind | subject | sourceEventId |
 | --- | --- | --- |
-| `code-review.requested` | `github:<owner>/<repo>/pull/<n>` | `review:<repo>#<n>:<headSha>` |
-| `github.pr.opened` | `github:<owner>/<repo>/pull/<n>` | `self:<repo>#<n>:<headSha>` |
-| `github.pr.repo` | `github:<owner>/<repo>/pull/<n>` | `repo:<repo>#<n>:<headSha>` |
+| `code-review.requested` | `github:<owner>/<repo>/pull/<n>` | `review:<repo>#<n>:<headSha>[:draft]` |
+| `github.pr.opened` | `github:<owner>/<repo>/pull/<n>` | `self:<repo>#<n>:<headSha>[:draft]` |
+| `github.pr.repo` | `github:<owner>/<repo>/pull/<n>` | `repo:<repo>#<n>:<headSha>[:draft]` |
 | `github.issue.opened` | `github:<owner>/<repo>/issues/<n>` | `issue:<repo>#<n>` |
 | `github.mention` | `github:<owner>/<repo>/issues/<n>` | `mention:<repo>#<n>:<commentId|body>` |
 
 - `repo` 在事件键中小写归一化，展示用 GitHub 返回的原始大小写。
+- **同一提交的草稿与转正式是两条事实**：PR 处于草稿时事件键追加 `:draft`，转正式后换回不带标记的键。
+  核心对草稿只记不提，所以「点了 Ready for review 但没推新提交」这一步必须再报一次才能提醒到人。
+  两条配套规则：已上报过草稿的那一格不受 `windowMs` 时间窗限制（`updated_at` 未必被草稿状态切换刷新）；
+  `seen.json` 与本地提示台账 `notified.json` 都从版本 2 起在加载时退役 v1 的 PR 键（v1 不区分草稿，
+  留着会把转正式挡在本地），issue 与 mention 键保留——未接入核心时这份台账退役后，存量 PR 会重弹一轮。
 - 所有外部文本先去控制字符、压成单行、按字段截断；链接只接受 `https://github.com/...`。
 - `payload` 只放展示/路由需要的字段，不放 raw API 响应、diff、邮箱、token。
 

@@ -66,15 +66,21 @@ Client-only updates take effect after a page refresh; versions with host changes
 
 | kind | subject | sourceEventId | Trigger |
 | --- | --- | --- | --- |
-| `code-review.requested` | `github:<owner>/<repo>/pull/<n>` | `review:<repo>#<n>:<headSha>` | A PR requests my (or my team's) review |
-| `github.pr.opened` | `github:<owner>/<repo>/pull/<n>` | `self:<repo>#<n>:<headSha>` | A PR I opened (whether to act on it is up to the super agent) |
-| `github.pr.repo` | `github:<owner>/<repo>/pull/<n>` | `repo:<repo>#<n>:<headSha>` | A PR by someone else in my repository (`prScope=owned`; whether to act on it is up to the super agent) |
+| `code-review.requested` | `github:<owner>/<repo>/pull/<n>` | `review:<repo>#<n>:<headSha>[:draft]` | A PR requests my (or my team's) review |
+| `github.pr.opened` | `github:<owner>/<repo>/pull/<n>` | `self:<repo>#<n>:<headSha>[:draft]` | A PR I opened (whether to act on it is up to the super agent) |
+| `github.pr.repo` | `github:<owner>/<repo>/pull/<n>` | `repo:<repo>#<n>:<headSha>[:draft]` | A PR by someone else in my repository (`prScope=owned`; whether to act on it is up to the super agent) |
 | `github.issue.opened` | `github:<owner>/<repo>/issues/<n>` | `issue:<repo>#<n>` | A watched, owned or organization repository gets a new issue |
 | `github.mention` | `github:<owner>/<repo>/issues/<n>` | `mention:<repo>#<n>:<commentId\|body>` | Someone mentions me or my team |
 
 Signals only describe GitHub facts: whether to verify at the source, review, or notify the owner is entirely up to the super agent; this plugin does not track or care about downstream handling.
 
 - `repo` is lower-cased in event keys; display keeps the casing GitHub returns.
+- A draft and the same commit ready for review are two facts: the event key gets a `:draft` suffix while the PR is
+  a draft, and drops it once the PR is ready — so clicking "Ready for review" without pushing a new commit is
+  reported again.
+- Upgrading to the draft-aware version retires the old PR dedup entries in `seen.json` and in the local-notice
+  ledger once (the old format could not tell a draft from a ready PR); issue and mention entries are kept. Without
+  the super agent attached, existing PRs pop one round of local notices again.
 - All external text has control characters removed, whitespace collapsed and fields truncated; links must be
   `https://github.com/...`.
 - `payload` carries only routing/display fields — never raw API responses, diffs, e-mail addresses or tokens.
@@ -115,7 +121,7 @@ id (patch `config` replaces the whole object, so repeat every key you want to ke
 | Key | Default | Description |
 | --- | --- | --- |
 | `intervalMs` | `300000` (5 min) | Poll interval; 60 s to 24 h. The effective delay is the larger of this and GitHub `X-Poll-Interval` |
-| `windowMs` | `604800000` (7 days) | First-run and filter window for review/issue/mention; `0` disables filtering |
+| `windowMs` | `604800000` (7 days) | First-run and filter window for review/issue/mention; `0` disables filtering. The draft→ready step is exempt (see the signal contract) |
 | `repos` | `[]` | Watched repositories, `owner/repo`; the issue stream needs at least one when `issueScope=repos` |
 | `issueScope` | `repos` | `repos` only queries the watch list; `owned` also queries `user:@me` and `orgs`, keeping the watch list |
 | `prScope` | `review` | `review` only queries review requests; `owned` also covers PRs by others via `user:@me`, `orgs` and the watch list |
@@ -124,7 +130,7 @@ id (patch `config` replaces the whole object, so repeat every key you want to ke
 | `maxOrgs` | `10` | Organizations per poll (1–10) |
 | `maxResults` | `100` | Items per stream per poll (1–100) |
 | `maxPages` | `3` | Search pages per stream (1–10) |
-| `includeDrafts` | `true` | Whether draft PRs are reported |
+| `includeDrafts` | `true` | Whether draft PRs are reported (whether to notify is up to the super agent) |
 | `mentionMode` | `notifications` | `notifications` / `search` / `off` |
 | `timeoutMs` | `20000` | Timeout for one `gh` call |
 | `cliPath` | `gh` | Overridable with `DSH_GITHUB_CLI` |

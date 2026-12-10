@@ -56,6 +56,8 @@ export interface ReviewOptions {
   timeoutMs: number;
   /** 用哪条搜索语句：默认「待我评审」，自提 PR 那条传 SELF_QUERY。 */
   query?: string;
+  /** 窗口外的候选仍要保留时返回 true；用于「草稿报过、转正式还没报」这一格。 */
+  rescue?: (candidate: ReviewCandidate) => boolean;
 }
 
 export interface IssueOptions {
@@ -298,17 +300,13 @@ export async function fetchReviewCandidates(
         result.filtered += 1;
         continue;
       }
-      if (options.sinceMs > 0 && detail.updatedAt < options.sinceMs) {
-        result.filtered += 1;
-        continue;
-      }
       if (detail.draft && !options.includeDrafts) {
         result.filtered += 1;
         continue;
       }
       const url = detail.url ?? item.url ?? `https://github.com/${item.repo}/pull/${item.number}`;
       const author = detail.author ?? item.author;
-      result.candidates.push({
+      const candidate: ReviewCandidate = {
         repo: item.repo,
         number: item.number,
         title: detail.title || item.title,
@@ -318,7 +316,13 @@ export async function fetchReviewCandidates(
         draft: detail.draft,
         updatedAt: detail.updatedAt,
         url,
-      });
+      };
+      // 窗口外的一律不提，只有调用方点名要保的那一格例外（见 ReviewOptions.rescue）。
+      if (options.sinceMs > 0 && candidate.updatedAt < options.sinceMs && options.rescue?.(candidate) !== true) {
+        result.filtered += 1;
+        continue;
+      }
+      result.candidates.push(candidate);
     }
 
     if (items.length < perPage) break;
