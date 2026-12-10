@@ -37,3 +37,6 @@ test-results/
 
 # Local-only docs (not committed)
 docs/local/
+
+# Local worktrees (git worktree add .agents/worktrees/<name>)
+.agents/
