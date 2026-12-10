@@ -21,6 +21,7 @@ import {
 import {
   issueDraft,
   mentionDraft,
+  pendingReadyTransition,
   repoPullDraft,
   reviewDraft,
   selfPullDraft,
@@ -248,6 +249,7 @@ async function runReview(deps: PollDeps, now: number, summary: PollSummary, seen
       maxPages: deps.config.maxPages,
       includeDrafts: deps.config.includeDrafts,
       timeoutMs: deps.config.timeoutMs,
+      rescue: (candidate) => pendingReadyTransition('review', candidate, deps.seen, now),
     }, deps.cache);
   } catch (error) {
     addError(summary.review, `review 流失败：${errorText(error)}`);
@@ -272,6 +274,7 @@ async function runSelfPulls(deps: PollDeps, now: number, summary: PollSummary, s
       maxPages: deps.config.maxPages,
       includeDrafts: deps.config.includeDrafts,
       timeoutMs: deps.config.timeoutMs,
+      rescue: (candidate) => pendingReadyTransition('self', candidate, deps.seen, now),
     }, deps.cache);
   } catch (error) {
     addError(summary.selfPr, `self 流失败：${errorText(error)}`);
@@ -309,6 +312,7 @@ async function runRepoPulls(deps: PollDeps, now: number, summary: PollSummary, s
         maxPages: deps.config.maxPages,
         includeDrafts: deps.config.includeDrafts,
         timeoutMs: deps.config.timeoutMs,
+        rescue: (candidate) => pendingReadyTransition('repo', candidate, deps.seen, now),
       }, deps.cache);
     } catch (error) {
       addError(summary.repoPr, `repo 流失败：${errorText(error)}`);
